@@ -11,6 +11,46 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 
+const markerClassFor = (charger) =>
+  charger.isRecentlyVerified === undefined || charger.isRecentlyVerified === null
+    ? "marker-unknown"
+    : charger.isRecentlyVerified
+      ? "marker-verified"
+      : "marker-unverified";
+
+const iconFor = (charger) =>
+  L.divIcon({
+    className: "",
+    html: `<span class="charger-marker ${markerClassFor(charger)}"></span>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -12],
+  });
+
+const legend = L.control({ position: "bottomright" });
+legend.onAdd = () => {
+  const div = document.createElement("div");
+  div.className = "map-legend";
+  const title = document.createElement("strong");
+  title.textContent = "Verifikovan?";
+  div.append(title);
+  const rows = [
+    ["marker-verified", "Da"],
+    ["marker-unverified", "Ne"],
+    ["marker-unknown", "N/A"],
+  ];
+  for (const [markerClass, label] of rows) {
+    const row = document.createElement("div");
+    row.className = "legend-row";
+    const swatch = document.createElement("span");
+    swatch.className = `legend-swatch ${markerClass}`;
+    row.append(swatch, document.createTextNode(label));
+    div.append(row);
+  }
+  return div;
+};
+legend.addTo(map);
+
 const orNA = (value) => (value === undefined || value === null || value === "" ? "N/A" : value);
 
 // The popup for one charger. Built with textContent, not innerHTML: the text comes from OCM.
@@ -61,7 +101,7 @@ const showChargers = (data) => {
       continue;
     }
     points.push([latitude, longitude]);
-    L.marker([latitude, longitude]).bindPopup(popupFor(charger)).addTo(markers);
+    L.marker([latitude, longitude], { icon: iconFor(charger) }).bindPopup(popupFor(charger)).addTo(markers);
   }
 
   status.textContent = `Prikazano ${points.length} ${chargerWord(points.length)}`;

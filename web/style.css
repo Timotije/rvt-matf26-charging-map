@@ -46,6 +46,53 @@ button {
   flex: 1;
 }
 
+.charger-marker {
+  display: block;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.marker-verified {
+  background-color: #2e7d32;
+}
+
+.marker-unverified {
+  background-color: #ef6c00;
+}
+
+.marker-unknown {
+  background-color: #757575;
+}
+
+.map-legend {
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+  font-size: 0.85rem;
+}
+
+.map-legend .legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.legend-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
 footer {
   padding: 0.5rem 1rem;
   font-size: 0.85rem;

@@ -1,0 +1,108 @@
+// The page doesn't know where the API is: it comes from the address, ?api=http://...
+const API_URL = (new URLSearchParams(location.search).get("api") || "").replace(/\/$/, "");
+const SERBIA_CENTER = [44.0165, 21.0059];
+
+const status = document.querySelector("#status");
+
+// The map of Serbia, with OpenStreetMap tiles. The markers go into one group, so they are easy to clear.
+const map = L.map("map").setView(SERBIA_CENTER, 7);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap contributors",
+}).addTo(map);
+const markers = L.layerGroup().addTo(map);
+
+const orNA = (value) => (value === undefined || value === null || value === "" ? "N/A" : value);
+
+// The popup for one charger. Built with textContent, not innerHTML: the text comes from OCM.
+const popupFor = (charger) => {
+  const popup = document.createElement("div");
+
+  const title = document.createElement("strong");
+  title.textContent = orNA(charger.title);
+  popup.append(title);
+
+  const verified =
+    charger.isRecentlyVerified === undefined || charger.isRecentlyVerified === null
+      ? "N/A"
+      : charger.isRecentlyVerified
+        ? "Da"
+        : "Ne";
+
+  const rows = [
+    ["Adresa", orNA(charger.addressLine1)],
+    ["Grad", orNA(charger.townRaw || charger.town)],
+    ["Poštanski broj", orNA(charger.postcode)],
+    ["Broj priključaka", orNA(charger.numberOfPoints)],
+    ["Verifikovan", verified],
+    ["ID punjača", orNA(charger.chargerId)],
+  ];
+  for (const [label, value] of rows) {
+    const line = document.createElement("p");
+    line.style.margin = "0.25rem 0";
+    const name = document.createElement("strong");
+    name.textContent = `${label}: `;
+    line.append(name, document.createTextNode(String(value)));
+    popup.append(line);
+  }
+  return popup;
+};
+
+// "Prikazano 1 punjač" / "Prikazano 28 punjača"
+const chargerWord = (count) => (count === 1 ? "punjač" : "punjača");
+
+const showChargers = (data) => {
+  markers.clearLayers();
+  const points = [];
+
+  for (const charger of data.chargers || []) {
+    const latitude = Number(charger.latitude);
+    const longitude = Number(charger.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      continue;
+    }
+    points.push([latitude, longitude]);
+    L.marker([latitude, longitude]).bindPopup(popupFor(charger)).addTo(markers);
+  }
+
+  status.textContent = `Prikazano ${points.length} ${chargerWord(points.length)}`;
+  if (points.length === 1) {
+    map.setView(points[0], 13);
+  } else if (points.length > 1) {
+    map.fitBounds(L.latLngBounds(points).pad(0.1));
+  } else {
+    map.setView(SERBIA_CENTER, 7);
+  }
+};
+
+const loadChargers = async (town) => {
+  town = (town || "").trim();
+  if (!town) {
+    status.textContent = "Unesi naziv grada, npr. Beograd.";
+    return;
+  }
+  if (!API_URL) {
+    status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
+    return;
+  }
+  status.textContent = "Učitavanje...";
+  const response = await fetch(`${API_URL}/chargers?town=${encodeURIComponent(town)}`);
+  if (!response.ok) {
+    throw new Error(`API je vratio ${response.status}: ${await response.text()}`);
+  }
+  showChargers(await response.json());
+};
+
+document.querySelector("#search").addEventListener("submit", (event) => {
+  event.preventDefault();
+  loadChargers(document.querySelector("#town").value).catch((error) => {
+    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
+  });
+});
+
+if (API_URL) {
+  loadChargers(document.querySelector("#town").value).catch((error) => {
+    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
+  });
+} else {
+  status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
+}

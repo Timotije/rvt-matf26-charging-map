@@ -110,7 +110,9 @@ Node.js, npm, Python, AWS CLI i AWS nalog **ne trebaju**: sve radi u kontejnerim
 
    Pretraga po gradu (latinica/ćirilica, velika/mala slova, višak razmaka) radi preko
    `GET /chargers?town=Beograd`, a klik na marker prikazuje naziv, adresu, grad i poštanski broj, broj
-   priključaka, da li je punjač verifikovan i njegov ID (`N/A` kad podatak nedostaje).
+   priključaka, da li je punjač verifikovan i njegov ID (`N/A` kad podatak nedostaje). Markere boji
+   verifikacija (legenda je na mapi). Dugme Cela Srbija (ili prazno polje za grad) prikazuje sve
+   punjače odjednom: `GET /chargers` bez parametra tada radi Scan cele tabele.
 
 ### Automatsko pokretanje (skripta)
 

@@ -116,33 +116,36 @@ const showChargers = (data) => {
 
 const loadChargers = async (town) => {
   town = (town || "").trim();
-  if (!town) {
-    status.textContent = "Unesi naziv grada, npr. Beograd.";
-    return;
-  }
   if (!API_URL) {
     status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
     return;
   }
   status.textContent = "Učitavanje...";
-  const response = await fetch(`${API_URL}/chargers?town=${encodeURIComponent(town)}`);
+  const url = town ? `${API_URL}/chargers?town=${encodeURIComponent(town)}` : `${API_URL}/chargers`;
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`API je vratio ${response.status}: ${await response.text()}`);
   }
   showChargers(await response.json());
 };
 
-document.querySelector("#search").addEventListener("submit", (event) => {
-  event.preventDefault();
-  loadChargers(document.querySelector("#town").value).catch((error) => {
+const loadAndShow = (town) =>
+  loadChargers(town).catch((error) => {
     status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
   });
+
+document.querySelector("#search").addEventListener("submit", (event) => {
+  event.preventDefault();
+  loadAndShow(document.querySelector("#town").value);
+});
+
+document.querySelector("#allSerbia").addEventListener("click", () => {
+  document.querySelector("#town").value = "";
+  loadAndShow("");
 });
 
 if (API_URL) {
-  loadChargers(document.querySelector("#town").value).catch((error) => {
-    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
-  });
+  loadAndShow(document.querySelector("#town").value);
 } else {
   status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
 }
